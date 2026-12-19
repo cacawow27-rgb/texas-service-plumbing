@@ -4,3 +4,5 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  # These are public business contact emails shown on the site; omit from Netlify secrets scanning.
+  SECRETS_SCAN_OMIT_KEYS = "ESTIMATE_RECIPIENT_EMAIL,ESTIMATE_FROM_EMAIL"
