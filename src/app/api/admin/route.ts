@@ -166,7 +166,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Unknown action." }, { status: 400 });
   } catch (err) {
     console.error("Admin POST error:", err);
-    return NextResponse.json({ ok: false, error: "Server error." }, { status: 500 });
+    const message =
+      err instanceof Error && /EROFS|read-only|ENOTSUP/i.test(err.message)
+        ? "This action needs persistent storage and is not supported on this hosting setup."
+        : "Server error.";
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }
 
@@ -176,24 +180,33 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ ok: false, error: auth.error }, { status: 401 });
   }
 
-  const { searchParams } = new URL(req.url);
-  const type = searchParams.get("type");
-  const id = searchParams.get("id");
-  if (!type || !id) {
-    return NextResponse.json({ ok: false, error: "Missing type or id." }, { status: 400 });
-  }
+  try {
+    const { searchParams } = new URL(req.url);
+    const type = searchParams.get("type");
+    const id = searchParams.get("id");
+    if (!type || !id) {
+      return NextResponse.json({ ok: false, error: "Missing type or id." }, { status: 400 });
+    }
 
-  const overrides = await readCMSOverrides();
-  if (type === "photo") {
-    overrides.photos = overrides.photos.filter((p) => p.id !== id);
-  } else if (type === "video") {
-    overrides.videos = overrides.videos.filter((v) => v.id !== id);
-  } else if (type === "coupon") {
-    overrides.coupons = overrides.coupons.filter((c) => c.id !== id);
-  } else {
-    return NextResponse.json({ ok: false, error: "Invalid type." }, { status: 400 });
-  }
+    const overrides = await readCMSOverrides();
+    if (type === "photo") {
+      overrides.photos = overrides.photos.filter((p) => p.id !== id);
+    } else if (type === "video") {
+      overrides.videos = overrides.videos.filter((v) => v.id !== id);
+    } else if (type === "coupon") {
+      overrides.coupons = overrides.coupons.filter((c) => c.id !== id);
+    } else {
+      return NextResponse.json({ ok: false, error: "Invalid type." }, { status: 400 });
+    }
 
-  await writeCMSOverrides(overrides);
-  return NextResponse.json({ ok: true });
+    await writeCMSOverrides(overrides);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("Admin DELETE error:", err);
+    const message =
+      err instanceof Error && /EROFS|read-only|ENOTSUP/i.test(err.message)
+        ? "This action needs persistent storage and is not supported on this hosting setup."
+        : "Server error.";
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+  }
 }

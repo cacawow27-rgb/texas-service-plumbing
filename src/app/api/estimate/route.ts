@@ -152,17 +152,21 @@ export async function POST(req: Request) {
       }
     }
 
-    // 3. Persist submission locally
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    let existing: EstimateSubmission[] = [];
+    // 3. Persist submission locally (best-effort; may be unavailable on serverless hosts)
     try {
-      const raw = await fs.readFile(SUBMISSIONS_FILE, "utf-8");
-      existing = JSON.parse(raw);
-    } catch {
-      existing = [];
+      await fs.mkdir(DATA_DIR, { recursive: true });
+      let existing: EstimateSubmission[] = [];
+      try {
+        const raw = await fs.readFile(SUBMISSIONS_FILE, "utf-8");
+        existing = JSON.parse(raw);
+      } catch {
+        existing = [];
+      }
+      existing.unshift(submission);
+      await fs.writeFile(SUBMISSIONS_FILE, JSON.stringify(existing.slice(0, 200), null, 2), "utf-8");
+    } catch (persistErr) {
+      console.warn("Local submission persistence skipped:", persistErr);
     }
-    existing.unshift(submission);
-    await fs.writeFile(SUBMISSIONS_FILE, JSON.stringify(existing.slice(0, 200), null, 2), "utf-8");
 
     return NextResponse.json({
       ok: true,
