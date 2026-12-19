@@ -1,0 +1,5 @@
+[build.environment]
+  # NEXT_PUBLIC_SITE_URL is the public site address. Next.js inlines NEXT_PUBLIC_*
+  # values into the built pages by design, so it is not a secret and should not
+  # fail the secrets scan.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SITE_URL"
